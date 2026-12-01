@@ -12,7 +12,7 @@ from model_pipeline import (
     load_model,
     evaluate_model,
 )
-
+REPO_URL = "https://github.com/linakazdaghli/mlops_project4A.git"
 FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
 from pathlib import Path
 
@@ -28,6 +28,16 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+
+
+@task(name="Récupérer le projet (git)", retries=2, retry_delay_seconds=10)
+def fetch_project():
+    logger = get_run_logger()
+    if Path(".git").exists():
+        run(["git", "pull", "origin", "main"])
+    else:
+        run(["git", "clone", "-b", "main", REPO_URL, "."])
+    logger.info("Projet à jour")
 # ---------- Tasks liées aux données / modèle ----------
 @task(name="Installer les dépendances")
 def install_dependencies():
@@ -114,6 +124,7 @@ def install_flow():
 
 @flow(name="code")
 def code_flow():
+    fetch_project()
     install_dependencies()
     format_code()
     quality_code()
